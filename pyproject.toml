@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "racer2d"
-version = "0.1.0"
+version = "0.1.1"
 description = "A human-playable 2D top-down racing game, a behavior-cloning data logger, and a Gymnasium environment wrapping the same simulation."
 readme = "README.md"
 license = { file = "LICENSE" }
