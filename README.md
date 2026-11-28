@@ -17,7 +17,7 @@ drive them with a model.
 **From source (development install):**
 
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/MorningStarTM/AI-Laplace-2D.git
 cd AI-Laplace-2D
 pip install -e .
 ```
