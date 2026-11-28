@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "racer2d"
+version = "0.1.0"
+description = "A human-playable 2D top-down racing game, a behavior-cloning data logger, and a Gymnasium environment wrapping the same simulation."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.8"
+authors = [{ name = "ErnestBeckham" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Games/Entertainment :: Simulation",
+]
+dependencies = [
+    "pygame>=2.5",
+    "numpy",
+    "Pillow",
+    "gymnasium>=0.29",
+]
+
+[project.optional-dependencies]
+train = ["torch"]
+
+[project.scripts]
+racer2d-play = "racer2d.__main__:main"
+racer2d-random-agent = "racer2d.random_policy:main"
+racer2d-generate-maps = "racer2d.tools.generate_maps:main"
+
+[tool.setuptools.packages.find]
+include = ["racer2d*"]
+
+[tool.setuptools.package-data]
+racer2d = ["maps/**/*", "assets/*"]

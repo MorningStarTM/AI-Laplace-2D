@@ -1,5 +1,7 @@
 pygame>=2.5
 numpy
 Pillow
-torch
-gym
+gymnasium>=0.29
+
+# optional, only needed for training a model on logged data:
+# torch
