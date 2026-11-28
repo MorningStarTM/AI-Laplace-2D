@@ -24,6 +24,10 @@ dependencies = [
     "gymnasium>=0.29",
 ]
 
+[project.urls]
+Homepage = "https://github.com/MorningStarTM/AI-Laplace-2D"
+Repository = "https://github.com/MorningStarTM/AI-Laplace-2D"
+
 [project.optional-dependencies]
 train = ["torch"]
 
