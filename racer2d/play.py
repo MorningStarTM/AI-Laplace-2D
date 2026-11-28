@@ -6,6 +6,7 @@ import pygame
 from .car import Car
 from .track import Track
 from .logger import EpisodeLogger
+from .sim import camera_offset, step_and_resolve, advance_progress
 
 WIDTH, HEIGHT = 1280, 800
 CAR_IMG = os.path.join(os.path.dirname(__file__), "assets", "car.png")
@@ -24,8 +25,8 @@ def _approach(current, target, ramp, decay):
 def run_race(screen, map_id):
     track = Track(map_id)
     car = Car(CAR_IMG, track.start_pos, track.start_angle)
-    logger = EpisodeLogger(map_id, len(track.checkpoints))
-    frame_surface = pygame.Surface((track.width, track.height))
+    logger = None  # only exists while recording; created/closed by the "R" toggle
+    frame_surface = pygame.Surface((WIDTH, HEIGHT))
 
     clock = pygame.time.Clock()
     hud_font = pygame.font.SysFont(None, 26)
@@ -41,11 +42,15 @@ def run_race(screen, map_id):
         clock.tick(FPS)
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                outcome = "quit"
                 running = False
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                outcome = "quit"
                 running = False
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_r:
+                if logger is None:
+                    logger = EpisodeLogger(map_id, len(track.checkpoints))
+                else:
+                    logger.close("stopped")
+                    logger = None
 
         if not running:
             break
@@ -58,38 +63,38 @@ def run_race(screen, map_id):
 
         # Render the clean observation the player is reacting to *before*
         # applying this tick's action, and log that (frame, action) pair.
+        # The camera follows the car in world space - frame_surface stays a
+        # fixed-size viewport, which is all that matters for maps bigger
+        # than one screen.
         off_track = track.is_crashed(car)
-        track.draw(frame_surface)
-        car.draw(frame_surface)
-        logger.log_frame(
-            frame_surface, steer, throttle, car.get_position(), car.angle, car.vel,
-            next_checkpoint, off_track, laps_completed,
-        )
-
-        car.step(throttle, steer)
+        camera_x, camera_y = camera_offset(car.x, car.y, track.width, track.height, WIDTH, HEIGHT)
+        track.draw(frame_surface, camera_x, camera_y)
+        car.draw(frame_surface, camera_x, camera_y)
+        if logger is not None:
+            logger.log_frame(
+                frame_surface, steer, throttle, car.get_position(), car.angle, car.vel,
+                next_checkpoint, off_track, laps_completed,
+            )
 
         # Driving off the road is a soft bounce, not a game over - it still
         # gets logged (off_track=1) so the dataset captures recovery behavior.
         # There's no win condition either: the session is pure free play, so
         # a human can keep generating data for as long as they want. Crossing
         # the finish line after all checkpoints just starts the next lap.
-        if track.is_crashed(car):
-            car.bounce()
-        elif next_checkpoint < len(track.checkpoints) and track.checkpoint_hit(car, next_checkpoint):
-            next_checkpoint += 1
-        elif next_checkpoint >= len(track.checkpoints) and track.finish_hit(car):
-            next_checkpoint = 0
-            laps_completed += 1
+        crashed = step_and_resolve(car, track, steer, throttle)
+        if not crashed:
+            next_checkpoint, laps_completed = advance_progress(track, car, next_checkpoint, laps_completed)
 
         screen.blit(frame_surface, (0, 0))
-        _draw_hud(screen, hud_font, car, track, next_checkpoint, start_ticks, off_track, laps_completed)
+        _draw_hud(screen, hud_font, car, track, next_checkpoint, start_ticks, off_track, laps_completed, logger is not None)
         pygame.display.flip()
 
-    logger.close(outcome)
+    if logger is not None:
+        logger.close("quit")
     return outcome
 
 
-def _draw_hud(screen, font, car, track, next_checkpoint, start_ticks, off_track, laps_completed):
+def _draw_hud(screen, font, car, track, next_checkpoint, start_ticks, off_track, laps_completed, recording):
     elapsed = (pygame.time.get_ticks() - start_ticks) / 1000.0
     progress = f"{next_checkpoint}/{len(track.checkpoints)}"
     lines = [
@@ -98,6 +103,7 @@ def _draw_hud(screen, font, car, track, next_checkpoint, start_ticks, off_track,
         f"Speed: {abs(car.vel):4.1f}",
         f"Laps: {laps_completed}",
         f"Checkpoints: {progress}",
+        "R: start/stop recording",
         "Esc: quit to menu",
     ]
     for i, line in enumerate(lines):
@@ -109,3 +115,7 @@ def _draw_hud(screen, font, car, track, next_checkpoint, start_ticks, off_track,
     if off_track:
         warn = font.render("OFF TRACK", True, (255, 80, 80))
         screen.blit(warn, (screen.get_width() - warn.get_width() - 14, 10))
+
+    if recording:
+        rec = font.render("● REC", True, (255, 60, 60))
+        screen.blit(rec, (screen.get_width() - rec.get_width() - 14, 10 if not off_track else 36))

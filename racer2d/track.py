@@ -38,8 +38,8 @@ class Track:
     def start_angle(self):
         return float(self.config.get("start_angle", 0.0))
 
-    def draw(self, surface):
-        surface.blit(self.background, (0, 0))
+    def draw(self, surface, camera_x=0, camera_y=0):
+        surface.blit(self.background, (-camera_x, -camera_y))
 
     def is_crashed(self, car):
         car_mask, topleft = car.get_mask_and_topleft()

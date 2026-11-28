@@ -4,8 +4,8 @@ import pygame
 from .maps_registry import list_maps
 
 CARD_W, CARD_H = 260, 170
-GAP_X, GAP_Y = 50, 70
-COLS = 3
+GAP_X, GAP_Y = 40, 70
+COLS = 4
 
 BG_COLOR = (24, 26, 32)
 CARD_BG = (18, 18, 22)
@@ -18,7 +18,8 @@ def run_menu(screen):
     maps = list_maps()
     if not maps:
         raise RuntimeError(
-            "No maps found in game/maps/. Run game/tools/generate_maps.py first."
+            "No maps found in racer2d/maps/. Run `racer2d-generate-maps` (or "
+            "`python -m racer2d.tools.generate_maps`) first."
         )
 
     thumbs = [

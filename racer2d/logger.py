@@ -6,7 +6,12 @@ import uuid
 
 import pygame
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
+# Must NOT be derived from __file__: once this package is pip-installed,
+# __file__ points into site-packages, which is the wrong place to write user
+# data (often not even writable). Default to ./data in the caller's current
+# directory instead - same convention most CLI tools use - overridable via
+# RACER2D_DATA_DIR for scripts/notebooks that want a fixed location.
+DATA_DIR = os.environ.get("RACER2D_DATA_DIR") or os.path.join(os.getcwd(), "data")
 
 FRAME_COLUMNS = [
     "frame_idx", "timestamp", "steer", "throttle",
@@ -19,11 +24,12 @@ INDEX_COLUMNS = [
 
 
 class EpisodeLogger:
-    def __init__(self, map_id, num_checkpoints):
+    def __init__(self, map_id, num_checkpoints, data_dir=None):
         self.map_id = map_id
         self.num_checkpoints = max(num_checkpoints, 1)
+        self.data_dir = data_dir or DATA_DIR
         self.episode_id = time.strftime("%Y%m%d_%H%M%S_") + uuid.uuid4().hex[:6]
-        self.episode_dir = os.path.join(DATA_DIR, map_id, self.episode_id)
+        self.episode_dir = os.path.join(self.data_dir, map_id, self.episode_id)
         os.makedirs(self.episode_dir, exist_ok=True)
 
         self.actions_path = os.path.join(self.episode_dir, "actions.csv")
@@ -51,8 +57,8 @@ class EpisodeLogger:
 
     def close(self, outcome):
         self._actions_file.close()
-        os.makedirs(DATA_DIR, exist_ok=True)
-        index_path = os.path.join(DATA_DIR, "episodes_index.csv")
+        os.makedirs(self.data_dir, exist_ok=True)
+        index_path = os.path.join(self.data_dir, "episodes_index.csv")
         is_new = not os.path.isfile(index_path)
         with open(index_path, "a", newline="") as f:
             writer = csv.writer(f)

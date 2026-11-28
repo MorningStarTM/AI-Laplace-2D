@@ -17,17 +17,17 @@ import pygame
 class Car:
     """(x, y) is always the car's CENTER, matching track centerline points."""
 
-    MAX_SPEED = 11.0
-    MAX_REVERSE_SPEED = 4.5
+    MAX_SPEED = 5.2
+    MAX_REVERSE_SPEED = 3.5
 
     ENGINE_ACCEL = 0.40      # speeding up under throttle
     BRAKE_DECEL = 0.65       # slowing down when throttle opposes current motion
     REVERSE_ACCEL = 0.28     # speeding up in reverse once stopped
     COAST_DECEL = 0.10       # rolling/engine resistance with no throttle at all
 
-    WHEELBASE = 34.0         # px between front/rear axle - sets turn tightness
-    MAX_STEER_DEG = 34.0     # max front-wheel angle
-    MIN_SPEED_TO_STEER = 0.05
+    WHEELBASE = 18.0         # px between front/rear axle - sets turn tightness
+    MAX_STEER_DEG = 18.0     # max front-wheel angle
+    MIN_SPEED_TO_STEER = 0.02
 
     def __init__(self, img_path, start_pos, start_angle=0.0):
         self.img = pygame.image.load(img_path).convert_alpha()
@@ -82,10 +82,13 @@ class Car:
         self.y -= math.cos(radians) * self.speed
 
     def bounce(self):
+        """Call after a step() that ended up overlapping a wall: the caller
+        is expected to have already restored (x, y) to the last safe spot
+        (see play.py) so the car can never end up embedded in a wall - only
+        damping the velocity here, with no position change, means a slow
+        crawl into a wall can't "stick": the car is always left exactly on
+        the last valid tile with a speed that pushes it away next tick."""
         self.speed = -self.speed * 0.5
-        radians = math.radians(self.angle)
-        self.x -= math.sin(radians) * self.speed
-        self.y -= math.cos(radians) * self.speed
 
     def get_mask_and_topleft(self):
         rotated = pygame.transform.rotate(self.img, self.angle)
@@ -93,9 +96,9 @@ class Car:
         mask = pygame.mask.from_surface(rotated)
         return mask, rect.topleft
 
-    def draw(self, surface):
+    def draw(self, surface, camera_x=0.0, camera_y=0.0):
         rotated = pygame.transform.rotate(self.img, self.angle)
-        rect = rotated.get_rect(center=(self.x, self.y))
+        rect = rotated.get_rect(center=(self.x - camera_x, self.y - camera_y))
         surface.blit(rotated, rect.topleft)
 
     def get_position(self):
