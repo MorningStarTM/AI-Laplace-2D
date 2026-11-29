@@ -1,7 +1,15 @@
 """racer2d: a human-playable 2D top-down racing game, a behavior-cloning
 data logger, and a Gymnasium environment wrapping the same simulation.
 """
-__version__ = "0.1.0"
+try:
+    # Single source of truth is pyproject.toml's [project].version - reading
+    # it from installed package metadata means __version__ can't silently
+    # drift out of sync with it the way a second hardcoded string would.
+    from importlib.metadata import version as _version
+
+    __version__ = _version("racer2d")
+except Exception:
+    __version__ = "0.0.0+unknown"
 
 from .env import RacerEnv, available_maps
 
